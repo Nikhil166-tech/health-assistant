@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useAudioRecorder } from './hooks/useAudioRecorder';
 import { TranscriptMessage, HealthReport } from './types';
 import HealthReportView from './components/HealthReportView';
+import './App.css';
 
 type CallStatus = 'Idle' | 'Listening' | 'Thinking' | 'Speaking' | 'Ended';
 
@@ -109,66 +110,82 @@ function App() {
   };
 
   return (
-    <div style={{ maxWidth: '600px', margin: '0 auto', fontFamily: 'sans-serif', padding: '20px' }}>
-      <h1>Health Intake Assistant</h1>
+    <main className="app-shell">
+      <div className="app-frame">
+        <header className="app-header">
+          <div className="brand">
+            <div className="brand-mark" aria-hidden="true">+</div>
+            <div>
+              <p className="brand-name">Sahaay Health</p>
+              <p className="brand-caption">Private voice intake</p>
+            </div>
+          </div>
+          <span className="header-note">A calm place to be heard</span>
+        </header>
+
+        <section className="intro">
+          <p className="eyebrow">Health intake assistant</p>
+          <h1>Let&apos;s understand what&apos;s going on.</h1>
+          <p>Share your symptoms naturally. We&apos;ll organize the conversation into a clear summary for your care team.</p>
+        </section>
       
-      {(micError || wsError) && (
-        <div style={{ color: 'red', padding: '10px', background: '#fee2e2', borderRadius: '4px', marginBottom: '10px' }}>
-          {micError || wsError}
-        </div>
-      )}
+        {(micError || wsError) && <div className="error-box">{micError || wsError}</div>}
 
-      {status === 'Idle' || status === 'Ended' ? (
-        <div style={{ marginBottom: '20px' }}>
-          <select 
-            value={language} 
-            onChange={(e) => setLanguage(e.target.value as 'en' | 'hi')}
-            style={{ marginRight: '10px', padding: '10px' }}
-          >
-            <option value="en">English</option>
-            <option value="hi">हिंदी (Hindi)</option>
-          </select>
-          <button onClick={handleStartCall} style={{ padding: '10px 20px', cursor: 'pointer' }}>Start Call</button>
-        </div>
-      ) : (
-        <div style={{ marginBottom: '20px', display: 'flex', gap: '10px', alignItems: 'center' }}>
-          <div style={{ padding: '10px', background: '#e0e7ff', borderRadius: '4px' }}>
-            Status: <strong>{status}</strong>
-          </div>
-          <button 
-            style={{ padding: '10px 20px', cursor: 'pointer', background: '#ef4444', color: 'white', border: 'none', borderRadius: '4px' }} 
-            onClick={handleEndCall}
-          >
-            End Call
-          </button>
-        </div>
-      )}
-
-      {report ? (
-        <HealthReportView report={report} />
-      ) : (
-        <div>
-          <h2>Live Transcript</h2>
-          <div style={{ border: '1px solid #d1d5db', padding: '16px', borderRadius: '8px', minHeight: '300px', maxHeight: '400px', overflowY: 'auto' }}>
-            {transcript.length === 0 && <p style={{ color: '#6b7280' }}>Conversation will appear here...</p>}
-            {transcript.map((msg, i) => (
-              <div key={i} style={{ marginBottom: '12px', textAlign: msg.speaker === 'user' ? 'right' : 'left' }}>
-                <span style={{ 
-                  display: 'inline-block',
-                  padding: '8px 12px', 
-                  borderRadius: '16px',
-                  backgroundColor: msg.speaker === 'user' ? '#3b82f6' : '#f3f4f6',
-                  color: msg.speaker === 'user' ? 'white' : 'black',
-                  maxWidth: '80%'
-                }}>
-                  {msg.text}
-                </span>
+        <div className="workspace">
+          <section className="panel transcript-panel">
+            <div className="panel-header">
+              <h2 className="panel-title">{report ? 'Intake report' : 'Live conversation'}</h2>
+              <span className="panel-meta">{report ? 'Ready to review' : `${transcript.length} messages`}</span>
+            </div>
+            {report ? (
+              <HealthReportView report={report} />
+            ) : (
+              <div className="transcript" aria-live="polite">
+                {transcript.length === 0 ? (
+                  <div className="empty-state">
+                    <div className="empty-icon" aria-hidden="true">◉</div>
+                    <p>Your conversation will appear here</p>
+                    <small>Start a call when you&apos;re ready.</small>
+                  </div>
+                ) : transcript.map((msg, i) => (
+                  <div key={i} className={`message-row ${msg.speaker}`}>
+                    <div className="message">
+                      <span className="message-label">{msg.speaker === 'user' ? 'You' : 'Assistant'}</span>
+                      {msg.text}
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            )}
+          </section>
+
+          <aside className="panel control-panel">
+            <h2>{status === 'Idle' || status === 'Ended' ? 'Begin your intake' : 'Your intake is active'}</h2>
+            <p className="control-copy">{status === 'Idle' || status === 'Ended' ? 'Choose a language and speak at your own pace.' : 'Take your time. The assistant is listening for your response.'}</p>
+            <div className="status-card">
+              <span className={`status-dot ${status.toLowerCase()}`} aria-hidden="true" />
+              <div><span className="status-label">Current status</span><span className="status-value">{status}</span></div>
+            </div>
+
+            {status === 'Idle' || status === 'Ended' ? (
+              <>
+                <label className="field-label" htmlFor="language">Conversation language</label>
+                <select id="language" className="language-select" value={language} onChange={(e) => setLanguage(e.target.value as 'en' | 'hi')}>
+                  <option value="en">English</option>
+                  <option value="hi">हिंदी (Hindi)</option>
+                </select>
+                <button className="primary-button" onClick={handleStartCall}>Start call</button>
+              </>
+            ) : (
+              <div className="call-state">
+                <p>Keep your microphone enabled and answer the assistant&apos;s questions naturally.</p>
+                <button className="end-button" onClick={handleEndCall}>End call</button>
+              </div>
+            )}
+          </aside>
         </div>
-      )}
-    </div>
+      </div>
+    </main>
   );
 }
 
